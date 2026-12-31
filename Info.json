@@ -5,11 +5,19 @@
   "ghRepo": "sabadia/iina-stash",
   "ghVersion": 1,
   "description": "Browse and play your Stash library in IINA.",
-  "author": { "name": "sabadia", "url": "https://github.com/sabadia" },
+  "author": {
+    "name": "sabadia",
+    "url": "https://github.com/sabadia"
+  },
   "entry": "dist/main.js",
   "globalEntry": "dist/global.js",
-  "sidebarTab": { "name": "Stash" },
+  "sidebarTab": {
+    "name": "Stash"
+  },
   "permissions": ["network-request", "file-system", "show-osd"],
   "allowedDomains": ["*"],
-  "preferenceDefaults": {}
+  "preferenceDefaults": {
+    "url": "",
+    "resume": true
+  }
 }

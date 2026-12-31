@@ -1,0 +1,94 @@
+:root {
+  color-scheme: light dark;
+  font:
+    13px -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  --line: color-mix(in srgb, CanvasText 15%, transparent);
+}
+body {
+  margin: 0;
+  background: Canvas;
+  color: CanvasText;
+}
+nav,
+header,
+footer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+}
+nav {
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+header input {
+  flex: 1;
+}
+footer {
+  justify-content: center;
+}
+input,
+select,
+button {
+  font: inherit;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0 14px;
+  list-style: none;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.thumb {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--line);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta,
+.hint {
+  opacity: 0.65;
+  font-size: 11px;
+}
+.connect {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+  margin: 60px auto;
+  padding: 0 14px;
+}
+.connect label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+[role="alert"] {
+  padding: 0 14px;
+  color: #d33;
+}

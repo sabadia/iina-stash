@@ -1,0 +1,116 @@
+import { StashError } from "./errors";
+import type { SceneSummary } from "./scene";
+import { rebase } from "./urls";
+
+export interface TransportResponse {
+  status: number;
+  body: unknown;
+}
+
+/** Posts one GraphQL request. Rejects only when no HTTP answer arrived. */
+export type Transport = (
+  url: string,
+  apiKey: string,
+  body: { query: string; variables: Record<string, unknown> },
+) => Promise<TransportResponse>;
+
+export interface Connection {
+  url: string;
+  apiKey: string;
+}
+
+export interface SceneQuery {
+  q?: string;
+  page?: number;
+  perPage?: number;
+  sort?: string;
+  direction?: "ASC" | "DESC";
+  sceneFilter?: Record<string, unknown>;
+}
+
+export interface Playback {
+  streamUrl: string;
+  resumeTime: number;
+  duration: number;
+}
+
+const SUMMARY = `id title date rating100 play_count resume_time
+  studio { name } performers { name } files { basename duration height } paths { screenshot }`;
+
+export class StashClient {
+  constructor(
+    private readonly connection: Connection,
+    private readonly transport: Transport,
+  ) {}
+
+  async query<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+    let response: TransportResponse;
+    try {
+      response = await this.transport(`${this.connection.url}/graphql`, this.connection.apiKey, {
+        query,
+        variables,
+      });
+    } catch {
+      throw new StashError("unreachable");
+    }
+    if (response.status === 401 || response.status === 403) throw new StashError("unauthorized");
+    const body = response.body as { data?: T; errors?: { message: string }[] } | null;
+    if (body?.errors?.length) throw new StashError("graphql", body.errors[0]!.message);
+    if (response.status !== 200 || !body?.data) {
+      throw new StashError("http", String(response.status));
+    }
+    return body.data;
+  }
+
+  async version(): Promise<string> {
+    const data = await this.query<{ version: { version: string } }>("{ version { version } }");
+    return data.version.version;
+  }
+
+  async findScenes(query: SceneQuery): Promise<{ count: number; scenes: SceneSummary[] }> {
+    const data = await this.query<{ findScenes: { count: number; scenes: SceneSummary[] } }>(
+      `query Scenes($filter: FindFilterType, $scene_filter: SceneFilterType) {
+        findScenes(filter: $filter, scene_filter: $scene_filter) { count scenes { ${SUMMARY} } }
+      }`,
+      {
+        filter: {
+          q: query.q ?? "",
+          page: query.page ?? 1,
+          per_page: query.perPage ?? 40,
+          sort: query.sort ?? "date",
+          direction: query.direction ?? "DESC",
+        },
+        scene_filter: query.sceneFilter ?? {},
+      },
+    );
+    return data.findScenes;
+  }
+
+  /** What is needed just before a scene opens: a fresh signed URL and where to resume. */
+  async playback(id: string): Promise<Playback> {
+    const data = await this.query<{
+      findScene: {
+        resume_time: number | null;
+        files: { duration: number }[];
+        paths: { stream: string | null };
+      } | null;
+    }>(
+      `query Playback($id: ID!) {
+          findScene(id: $id) { resume_time files { duration } paths { stream } }
+        }`,
+      { id },
+    );
+    const scene = data.findScene;
+    if (!scene?.paths.stream) throw new StashError("not_found");
+    const stream = scene.paths.stream;
+    // An unsigned URL from an older server carries the API key itself.
+    if (!/[?&]signature=/.test(stream) || /[?&]apikey=/i.test(stream)) {
+      throw new StashError("unsigned");
+    }
+    return {
+      streamUrl: rebase(this.connection.url, stream),
+      resumeTime: scene.resume_time ?? 0,
+      duration: scene.files[0]?.duration ?? 0,
+    };
+  }
+}
