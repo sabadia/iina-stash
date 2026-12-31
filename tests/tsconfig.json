@@ -1,5 +1,12 @@
 {
   "extends": "../tsconfig.json",
-  "compilerOptions": { "types": ["node"] },
-  "include": ["."]
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["es2022"]
+  },
+  "include": [
+    ".",
+    "../node_modules/iina-plugin-definition/iina/index.d.ts",
+    "../src/adapters/iina-runtime.d.ts"
+  ]
 }

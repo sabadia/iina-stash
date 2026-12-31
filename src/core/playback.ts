@@ -2,7 +2,7 @@ import { describeError, errorCode } from "./errors";
 import { buildM3u } from "./m3u";
 import type { PlayItem } from "./protocol";
 import type { Playback } from "./stash";
-import { parseStreamUrl, streamUrl } from "./urls";
+import { parseStreamUrl, streamUrl, type StreamRef } from "./urls";
 
 /** The player as the controller needs it. */
 export interface PlayerPort {
@@ -23,6 +23,7 @@ export interface PlaybackDeps {
   resolve(id: string): Promise<Playback>;
   resumeEnabled(): boolean;
   log(line: string): void;
+  prepared(ref: StreamRef, playback: Playback): void;
 }
 
 export class PlaybackController {
@@ -71,14 +72,15 @@ export class PlaybackController {
     try {
       const playback = await this.deps.resolve(ref.id);
       player.set("stream-open-filename", playback.streamUrl);
-      // Stash holds the resume position, so IINA's saved one must not override it.
-      player.set("file-local-options/resume-playback", false);
       // A scene whose file is gone must not send its signed URL on to yt-dlp.
       player.set("file-local-options/ytdl", false);
-      const resume = this.deps.resumeEnabled() ? playback.resumeTime : 0;
+      // IINA restores its own saved position before this hook runs, so the start is always
+      // given, zero included, for Stash's position to win.
+      const resume = this.deps.resumeEnabled() ? playback.resumeTime : undefined;
       const start = ref.start ?? resume;
-      if (start > 0) player.set("file-local-options/start", String(start));
+      if (start !== undefined) player.set("file-local-options/start", String(start));
       if (ref.end !== undefined) player.set("file-local-options/end", String(ref.end));
+      this.deps.prepared(ref, playback);
     } catch (error) {
       this.deps.log(`load failed scene=${ref.id} code=${errorCode(error)}`);
       player.notify(`Stash: ${describeError(error)}`);

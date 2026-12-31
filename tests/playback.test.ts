@@ -5,7 +5,9 @@ import type { Playback } from "../src/core/stash";
 
 const BASE = "https://stash.example";
 
-function setup(options: { idle?: boolean; resume?: boolean; fail?: Error } = {}) {
+function setup(
+  options: { idle?: boolean; resume?: boolean; resumeTime?: number; fail?: Error } = {},
+) {
   const calls: unknown[][] = [];
   const logs: string[] = [];
   const state = { url: "", position: 0 };
@@ -19,9 +21,15 @@ function setup(options: { idle?: boolean; resume?: boolean; fail?: Error } = {})
     command: (name, args) => calls.push(["command", name, ...args]),
     notify: (message) => calls.push(["notify", message]),
   };
+  const prepared: unknown[] = [];
   const playback: Playback = {
+    rating100: null,
+    oCounter: 0,
+    organized: false,
+    trackActivity: true,
+    minimumPlayPercent: 0,
     streamUrl: `${BASE}/scene/1/stream?signature=SIG`,
-    resumeTime: 42,
+    resumeTime: options.resumeTime ?? 42,
     duration: 100,
   };
   const controller = new PlaybackController({
@@ -33,6 +41,7 @@ function setup(options: { idle?: boolean; resume?: boolean; fail?: Error } = {})
     },
     resumeEnabled: () => options.resume ?? true,
     log: (line) => logs.push(line),
+    prepared: (ref) => prepared.push(ref),
   });
   const load = async (url: string, position = 0) => {
     state.url = url;
@@ -87,7 +96,6 @@ describe("on_load", () => {
     const { load } = setup();
     expect(await load(`${BASE}/scene/1/stream`)).toEqual([
       ["set", "stream-open-filename", `${BASE}/scene/1/stream?signature=SIG`],
-      ["set", "file-local-options/resume-playback", false],
       ["set", "file-local-options/ytdl", false],
       ["set", "file-local-options/start", "42"],
     ]);
@@ -100,7 +108,16 @@ describe("on_load", () => {
     expect(calls).toContainEqual(["set", "file-local-options/end", "9"]);
   });
 
-  it("starts from the beginning when resume is off", async () => {
+  it("gives a zero start so IINA's own saved position cannot win", async () => {
+    const { load } = setup({ resumeTime: 0 });
+    expect(await load(`${BASE}/scene/1/stream`)).toContainEqual([
+      "set",
+      "file-local-options/start",
+      "0",
+    ]);
+  });
+
+  it("leaves the start to IINA when Stash resume is off", async () => {
     const { load } = setup({ resume: false });
     const calls = await load(`${BASE}/scene/1/stream`);
     expect(calls.map((c) => c[1])).not.toContain("file-local-options/start");

@@ -19,6 +19,7 @@
   "preferenceDefaults": {
     "url": "",
     "resume": true,
+    "sync_activity": true,
     "queue_limit": 1000
   },
   "preferencesPage": "preferences.html"
