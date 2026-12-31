@@ -1,0 +1,446 @@
+:root {
+  color-scheme: light dark;
+  font:
+    13px -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  --accent: #3d7eff;
+  --line: color-mix(in srgb, CanvasText 12%, transparent);
+  --fill: color-mix(in srgb, CanvasText 8%, transparent);
+  --fill-strong: color-mix(in srgb, CanvasText 15%, transparent);
+  --radius: 8px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: Canvas;
+  color: CanvasText;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* Controls */
+input,
+select,
+button {
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--fill);
+  color: inherit;
+  font: inherit;
+}
+input[type="search"],
+input:not([type]),
+input[type="password"] {
+  padding: 0 10px;
+}
+select {
+  appearance: none;
+  padding: 0 26px 0 10px;
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) right 13px center / 4px 4px no-repeat,
+    linear-gradient(135deg, currentColor 50%, transparent 50%) right 9px center / 4px 4px no-repeat,
+    var(--fill);
+}
+button {
+  padding: 0 12px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  background-color: var(--fill-strong);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  color: white;
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 85%, black);
+}
+button.ghost {
+  background: none;
+  opacity: 0.7;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Bars */
+nav,
+header,
+footer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px;
+}
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  background: Canvas;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.tabs button {
+  background: none;
+  opacity: 0.7;
+}
+.tabs button[aria-current="true"] {
+  background: var(--fill-strong);
+  font-weight: 600;
+  opacity: 1;
+}
+header input {
+  flex: 1;
+  min-width: 0;
+}
+footer {
+  justify-content: center;
+  padding-bottom: 16px;
+}
+.facets,
+.crumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 0 16px 12px;
+}
+.crumb {
+  padding-top: 12px;
+}
+
+/* Grid and cards */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 20px 14px;
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+}
+.tile {
+  position: relative;
+  min-width: 0;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.card:hover:not(:disabled) {
+  background: none;
+}
+.poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.thumb {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--fill);
+}
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+.tile:hover .thumb img {
+  transform: scale(1.04);
+}
+.performers {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.performers .thumb {
+  aspect-ratio: 2 / 3;
+}
+.performers .thumb img {
+  object-position: top;
+}
+.studios .thumb img {
+  padding: 12px;
+  object-fit: contain;
+}
+.badge {
+  position: absolute;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 72%);
+  color: white;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.badge.time {
+  right: 6px;
+  bottom: 8px;
+}
+.badge.stars {
+  bottom: 8px;
+  left: 6px;
+  color: #ffd257;
+}
+.watched {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: rgb(255 255 255 / 30%);
+}
+.watched span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.hover-play {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 25%);
+  color: white;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.hover-play svg {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 65%);
+}
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.meta,
+.hint {
+  opacity: 0.6;
+  font-size: 11px;
+}
+.card .meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Card actions sit on the image and show on hover or keyboard focus */
+.actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+  background: rgb(0 0 0 / 70%);
+  color: white;
+}
+.actions button:hover:not(:disabled) {
+  background: var(--accent);
+}
+.tile:hover .hover-play,
+.tile:focus-within .hover-play,
+.tile:hover .actions,
+.tile:focus-within .actions,
+.tile.show-actions .actions {
+  opacity: 1;
+}
+
+/* Lists, chips and pickers */
+.list {
+  padding: 0 16px;
+  list-style: none;
+}
+.list button {
+  margin-bottom: 6px;
+}
+.empty {
+  padding: 0 16px;
+  opacity: 0.7;
+}
+[role="alert"] {
+  padding: 0 16px;
+  color: #e5484d;
+}
+.chip {
+  border-color: var(--accent);
+  border-radius: 14px;
+}
+.picker {
+  position: relative;
+}
+.picker input {
+  width: 120px;
+}
+.picker ul {
+  position: absolute;
+  z-index: 4;
+  min-width: 200px;
+  max-height: 260px;
+  margin: 4px 0 0;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: Canvas;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  list-style: none;
+}
+.picker li button {
+  width: 100%;
+  background: none;
+  text-align: left;
+}
+
+/* Queue */
+.queue {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  background: Canvas;
+}
+.queue details {
+  flex: 1;
+  min-width: 0;
+  line-height: 28px;
+}
+.queue ol {
+  max-height: 40vh;
+  overflow: auto;
+}
+.queue li {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+/* Scene page */
+.detail {
+  max-width: 640px;
+  padding: 0 16px 16px;
+}
+.detail .thumb {
+  border-radius: 10px;
+}
+.detail h2 {
+  margin: 12px 0 4px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.detail h3 {
+  margin: 18px 0 8px;
+  font-size: 13px;
+}
+.detail .list {
+  padding: 0;
+}
+.description {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 10px 0;
+}
+.controls button[aria-pressed="true"] {
+  color: #e0a800;
+}
+
+/* Connect form */
+.connect {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 360px;
+  margin: 60px auto;
+  padding: 0 16px;
+}
+.connect label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Sidebar */
+.compact nav,
+.compact header {
+  flex-wrap: wrap;
+  padding: 8px;
+}
+.compact nav {
+  position: static;
+}
+.compact .facets {
+  padding: 0 8px 10px;
+}
+.compact header input {
+  flex-basis: 100%;
+}
+.compact .grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px 8px;
+  padding: 0 8px;
+}
+.compact .actions button {
+  width: 24px;
+  height: 24px;
+}
+.compact .detail {
+  padding: 0 8px 12px;
+}
+.compact footer {
+  flex-wrap: wrap;
+}
