@@ -6,20 +6,20 @@ Stash server. The spike plugin was removed afterwards.
 
 ## Works
 
-| Behaviour | Observed |
-|---|---|
-| `core.open` of a generated `.m3u8` on an idle player | Playlist titles shown, including commas, backticks, `${}` and non-ASCII |
-| `mpv` `loadlist` on a busy player | Replaces the playlist with titles |
-| Start at item N | `loadlist` followed by `playlist-play-index`; the first item is never requested |
-| `playlist-start` with `loadlist` | **Ignored.** Do not use |
-| Async `on_load` hook | mpv waits for it; a 1 s network call inside it is fine |
-| Replacing `stream-open-filename` in the hook | The playlist, `path` and IINA history keep the original URL |
-| Per-file start position | Applied |
-| Auto-advance, seek | Work |
-| `chapter-list` set by the plugin | Shows up in `core.getChapters()` |
-| Keychain write, read, overwrite | Work from the global entry |
-| Web view `fetch` to Stash with an `ApiKey` header | Works, for GraphQL and thumbnails |
-| `core.window.visible` | Reports occlusion, not whether the window is open |
+| Behaviour                                            | Observed                                                                        |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `core.open` of a generated `.m3u8` on an idle player | Playlist titles shown, including commas, backticks, `${}` and non-ASCII         |
+| `mpv` `loadlist` on a busy player                    | Replaces the playlist with titles                                               |
+| Start at item N                                      | `loadlist` followed by `playlist-play-index`; the first item is never requested |
+| `playlist-start` with `loadlist`                     | **Ignored.** Do not use                                                         |
+| Async `on_load` hook                                 | mpv waits for it; a 1 s network call inside it is fine                          |
+| Replacing `stream-open-filename` in the hook         | The playlist, `path` and IINA history keep the original URL                     |
+| Per-file start position                              | Applied                                                                         |
+| Auto-advance, seek                                   | Work                                                                            |
+| `chapter-list` set by the plugin                     | Shows up in `core.getChapters()`                                                |
+| Keychain write, read, overwrite                      | Work from the global entry                                                      |
+| Web view `fetch` to Stash with an `ApiKey` header    | Works, for GraphQL and thumbnails                                               |
+| `core.window.visible`                                | Reports occlusion, not whether the window is open                               |
 
 ## Where the API key must not go
 
