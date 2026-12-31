@@ -1,13 +1,17 @@
+import { addCaptions } from "./adapters/captions";
+import { openInStash, uiConfig } from "./adapters/config";
 import { loadConnection } from "./adapters/credentials";
 import { iinaTransport } from "./adapters/iina-transport";
 import { renderStashMenu } from "./adapters/stash-menu";
+import { encodePayload } from "./core/bridge";
 import { errorCode, StashError } from "./core/errors";
 import { PlaybackController, type PlayerPort } from "./core/playback";
-import type { PlayRequest } from "./core/protocol";
+import type { EditRequest, PlayRequest } from "./core/protocol";
 import { SceneSession, type SceneState } from "./core/scene-session";
 import { StashClient } from "./core/stash";
 
-const { core, mpv, file, utils, preferences, menu, event, global: host, console: log } = iina;
+const { core, mpv, file, utils, preferences, menu, event, sidebar, console: log } = iina;
+const { global: host } = iina;
 const QUEUE_FILE = "@tmp/queue.m3u8";
 
 const player: PlayerPort = {
@@ -34,7 +38,12 @@ export const session = new SceneSession({
   syncEnabled: () => preferences.get("sync_activity") !== false,
   notify: (message) => core.osd(message),
   log: (line) => log.log(line),
-  changed: updateMenu,
+  changed(scene) {
+    updateMenu(scene);
+    sendToSidebar("now", scene);
+  },
+  setChapters: (list) => mpv.set("chapter-list", list as unknown as string),
+  addCaptions: (captions) => void addCaptions(captions, (line) => log.log(line)),
 });
 
 const controller = new PlaybackController({
@@ -75,6 +84,34 @@ function updateMenu(scene: SceneState | null): void {
   setTimeout(() => renderStashMenu(menu, session, scene), 0);
 }
 updateMenu(null);
+
+function sendToSidebar(name: string, data: unknown): void {
+  if (sidebarLoaded) sidebar.postMessage(name, encodePayload(data));
+}
+
+function edit({ action, value }: EditRequest): void {
+  if (action === "rate") void session.setRating(value);
+  else if (action === "o") void session.changeOCounter(value < 0 ? -1 : 1);
+  else void session.toggleOrganized();
+}
+
+let sidebarLoaded = false;
+event.on("iina.window-loaded", () => {
+  sidebar.loadFile("dist/ui/sidebar.html");
+  // Loading a page drops its listeners, so they are added afterwards.
+  sidebar.onMessage("ready", () => {
+    setTimeout(() => {
+      sidebarLoaded = true;
+      sendToSidebar("config", uiConfig());
+      sendToSidebar("now", session.scene);
+    }, 0);
+  });
+  sidebar.onMessage("play", (request: PlayRequest) => {
+    setTimeout(() => controller.play(request.items, request.startIndex), 0);
+  });
+  sidebar.onMessage("edit", (request: EditRequest) => setTimeout(() => edit(request), 0));
+  sidebar.onMessage("open", (id: string) => openInStash(id));
+});
 
 // Replies are deferred: answering a global message in the same call can crash IINA.
 host.onMessage("play", (request: PlayRequest) => {

@@ -1,4 +1,5 @@
 import { StashError } from "./errors";
+import type { Marker, SceneMarker } from "./markers";
 import type { SavedFilter } from "./saved-filter";
 import type { SceneSummary } from "./scene";
 import type { EntityKind } from "./source";
@@ -59,7 +60,33 @@ export interface Playback {
   organized: boolean;
   trackActivity: boolean;
   minimumPlayPercent: number;
+  markers: Marker[];
+  captions: Caption[];
 }
+
+export interface Caption {
+  url: string;
+  language: string;
+}
+
+export interface SceneDetail {
+  id: string;
+  title: string | null;
+  date: string | null;
+  details: string | null;
+  rating100: number | null;
+  o_counter: number | null;
+  organized: boolean;
+  resume_time: number | null;
+  studio: { name: string } | null;
+  performers: { id: string; name: string }[];
+  tags: { id: string; name: string }[];
+  scene_markers: Marker[];
+  files: { basename: string; duration: number; height: number }[];
+  paths: { screenshot: string | null };
+}
+
+const MARKER = "id title seconds end_seconds primary_tag { name }";
 
 const SUMMARY = `id title date rating100 play_count resume_time
   studio { name } performers { name } files { basename duration height } paths { screenshot }`;
@@ -160,13 +187,16 @@ export class StashClient {
         o_counter: number | null;
         organized: boolean;
         files: { duration: number }[];
-        paths: { stream: string | null };
+        paths: { stream: string | null; caption: string | null };
+        scene_markers: Marker[];
+        captions: { language_code: string; caption_type: string }[] | null;
       } | null;
       configuration: { ui: { trackActivity?: boolean; minimumPlayPercent?: number } };
     }>(
       `query Playback($id: ID!) {
         findScene(id: $id) {
-          resume_time rating100 o_counter organized files { duration } paths { stream }
+          resume_time rating100 o_counter organized files { duration } paths { stream caption }
+          scene_markers { ${MARKER} } captions { language_code caption_type }
         }
         configuration { ui }
       }`,
@@ -189,7 +219,51 @@ export class StashClient {
       organized: scene.organized,
       trackActivity: ui.trackActivity ?? true,
       minimumPlayPercent: ui.minimumPlayPercent ?? 0,
+      markers: scene.scene_markers,
+      captions: (scene.paths.caption ? (scene.captions ?? []) : []).map((caption) => ({
+        language: caption.language_code,
+        url: `${rebase(this.connection.url, scene.paths.caption!)}?${[
+          `lang=${encodeURIComponent(caption.language_code)}`,
+          `type=${encodeURIComponent(caption.caption_type)}`,
+        ].join("&")}`,
+      })),
     };
+  }
+
+  async sceneDetail(id: string): Promise<SceneDetail> {
+    const data = await this.query<{ findScene: SceneDetail | null }>(
+      `query Detail($id: ID!) {
+        findScene(id: $id) {
+          id title date details rating100 o_counter organized resume_time studio { name }
+          performers { id name } tags { id name } scene_markers { ${MARKER} }
+          files { basename duration height } paths { screenshot }
+        }
+      }`,
+      { id },
+    );
+    if (!data.findScene) throw new StashError("not_found");
+    return data.findScene;
+  }
+
+  async findMarkers(
+    q: string,
+    page: number,
+    perPage: number,
+    sort = "created_at",
+  ): Promise<{ count: number; markers: SceneMarker[] }> {
+    const data = await this.query<{
+      findSceneMarkers: { count: number; scene_markers: SceneMarker[] };
+    }>(
+      `query Markers($filter: FindFilterType) {
+        findSceneMarkers(filter: $filter) {
+          count
+          scene_markers { ${MARKER} screenshot scene { id title files { basename } } }
+        }
+      }`,
+      { filter: { q, page, per_page: perPage, sort, direction: "DESC" } },
+    );
+    const { count, scene_markers } = data.findSceneMarkers;
+    return { count, markers: scene_markers };
   }
 
   async saveActivity(id: string, resumeTime: number, playDuration: number): Promise<void> {

@@ -13,7 +13,7 @@ await build({
 });
 await build({
   ...shared,
-  entryPoints: ["src/ui/window.tsx"],
+  entryPoints: ["src/ui/window.tsx", "src/ui/sidebar.tsx"],
   outdir: "dist/ui",
   platform: "browser",
   jsx: "automatic",
@@ -21,5 +21,5 @@ await build({
   minify: true,
 });
 await mkdir("dist/ui", { recursive: true });
-for (const file of ["window.html", "style.css"])
+for (const file of ["window.html", "sidebar.html", "style.css"])
   await copyFile(`src/ui/${file}`, `dist/ui/${file}`);

@@ -1,0 +1,37 @@
+schema_version: 1
+id: 01a2cd7b-d319-7928-94bd-5ba57af3f2c0
+status: draft
+created_at: '2026-12-31T19:02:53Z'
+updated_at: '2026-12-31T19:02:53Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: sabadia
+  tool: claude-code
+goal: 'M4: player sidebar, scene details, marker chapters and marker playlists'
+constraints:
+- The sidebar loads nothing from Stash until a tab is chosen or a Stash scene plays
+- Web views never edit the server directly; edits go through the player session
+rejected: []
+assumptions: []
+falsifier: Marker clips do not advance at their end, or chapters from one scene show on the next
+evidence: []
+links:
+- path: src/core/markers.ts
+  start_line: null
+  end_line: null
+- path: src/ui/scene-detail.tsx
+  start_line: null
+  end_line: null
+- path: src/ui/markers.tsx
+  start_line: null
+  end_line: null
+- path: src/adapters/captions.ts
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

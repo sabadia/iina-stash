@@ -1,6 +1,7 @@
 import { ActivityTracker } from "./activity";
 import { describeError, errorCode } from "./errors";
-import type { Playback, StashClient } from "./stash";
+import { chapters, type Chapter } from "./markers";
+import type { Caption, Playback, StashClient } from "./stash";
 import type { StreamRef } from "./urls";
 
 export interface SceneState {
@@ -16,6 +17,8 @@ export interface SessionDeps {
   notify(message: string): void;
   log(line: string): void;
   changed(scene: SceneState | null): void;
+  setChapters(list: Chapter[]): void;
+  addCaptions(captions: Caption[]): void;
 }
 
 /** The Stash scene currently in the player: its activity and its editable fields. */
@@ -58,6 +61,9 @@ export class SceneSession {
       });
     }
     this.deps.changed(this.scene);
+    const list = chapters(playback.markers);
+    if (list.length) this.deps.setChapters(list);
+    if (playback.captions.length) this.deps.addCaptions(playback.captions);
   }
 
   tick(position: number, paused: boolean): void {

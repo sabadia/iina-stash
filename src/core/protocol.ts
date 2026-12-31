@@ -15,6 +15,14 @@ export interface UiConfig {
   apiKey: string;
   connected: boolean;
   queueLimit: number;
+  /** Length of a marker clip when the marker has no end. */
+  markerSeconds: number;
+}
+
+export interface EditRequest {
+  action: "rate" | "o" | "organized";
+  /** Stars for `rate`, 1 or -1 for `o`. */
+  value: number;
 }
 
 export interface ConnectRequest {

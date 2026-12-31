@@ -79,6 +79,8 @@ const playback: Playback = {
   organized: false,
   trackActivity: true,
   minimumPlayPercent: 0,
+  markers: [],
+  captions: [],
 };
 
 function session(options: { sync?: boolean; fail?: boolean } = {}) {
@@ -105,6 +107,8 @@ function session(options: { sync?: boolean; fail?: boolean } = {}) {
     notify: (message) => notices.push(message),
     log: (line) => logs.push(line),
     changed: () => undefined,
+    setChapters: (list) => calls.push(["chapters", list.length]),
+    addCaptions: () => calls.push(["captions"]),
   });
   const run = (start?: number) => {
     value.prepare(start === undefined ? { id: "7" } : { id: "7", start }, playback);

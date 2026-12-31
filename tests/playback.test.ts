@@ -28,6 +28,8 @@ function setup(
     organized: false,
     trackActivity: true,
     minimumPlayPercent: 0,
+    markers: [],
+    captions: [],
     streamUrl: `${BASE}/scene/1/stream?signature=SIG`,
     resumeTime: options.resumeTime ?? 42,
     duration: 100,
