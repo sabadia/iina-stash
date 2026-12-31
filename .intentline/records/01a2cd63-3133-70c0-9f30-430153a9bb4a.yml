@@ -1,0 +1,31 @@
+schema_version: 1
+id: 01a2cd63-3133-70c0-9f30-430153a9bb4a
+status: draft
+created_at: '2026-12-31T18:35:59Z'
+updated_at: '2026-12-31T18:35:59Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: sabadia
+  tool: claude-code
+goal: 'M1: connect to Stash, browse scenes in a window and play one through a signed URL resolved at load time'
+constraints:
+- 'Never post to a player from inside one of its incoming messages: IINA re-enters JavaScriptCore and crashes'
+- API key only in the Keychain, the plugin's own requests and the plugin web views
+rejected: []
+assumptions: []
+falsifier: IINA crashes or reports ReferenceError when playing from the browser window
+evidence: []
+links:
+- path: src/core/player-link.ts
+  start_line: null
+  end_line: null
+- path: src/core/playback.ts
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
