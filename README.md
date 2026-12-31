@@ -76,7 +76,7 @@ how long a marker without an end plays.
 
 ```sh
 npm ci
-npm run check            # types, lint, tests and build
+npm run check            # types, lint, tests and build; commit the rebuilt dist/
 scripts/package.sh       # builds iina-stash.iinaplgz
 ```
 

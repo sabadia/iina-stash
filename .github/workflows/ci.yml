@@ -16,3 +16,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # IINA installs from the main branch when it cannot read the release, so dist is committed.
+      - name: dist matches the sources
+        run: |
+          git status --porcelain dist
+          test -z "$(git status --porcelain dist)"
