@@ -5,15 +5,17 @@ import type { Playback, StashClient } from "../src/core/stash";
 
 function tracker(duration = 100, minimumPlayPercent = 0) {
   const sent: unknown[][] = [];
+  const server = { up: true };
+  const record = (...entry: unknown[]) => (sent.push(entry), Promise.resolve(server.up));
   const activity = new ActivityTracker({
-    addPlay: (id) => sent.push(["play", id]),
-    saveActivity: (...args) => sent.push(["save", ...args]),
+    addPlay: (id) => record("play", id),
+    saveActivity: (...args) => record("save", ...args),
   });
   activity.start({ id: "1", duration, minimumPlayPercent });
   const watch = (from: number, seconds: number) => {
     for (let i = 1; i <= seconds; i++) activity.tick(from + i, false);
   };
-  return { activity, sent, watch };
+  return { activity, sent, watch, server };
 }
 
 describe("ActivityTracker", () => {
@@ -60,6 +62,19 @@ describe("ActivityTracker", () => {
     expect(sent.map((s) => s[0])).toEqual(["save"]);
     watch(10, 10);
     expect(sent.map((s) => s[0])).toEqual(["save", "play", "save"]);
+  });
+
+  it("sends refused play time and the play again", async () => {
+    const { sent, watch, server } = tracker();
+    server.up = false;
+    watch(0, 10);
+    await new Promise((r) => setTimeout(r, 0));
+    server.up = true;
+    watch(10, 10);
+    expect(sent.slice(2)).toEqual([
+      ["play", "1"],
+      ["save", "1", 20, 20],
+    ]);
   });
 
   it("records nothing for a scene that never played", () => {
@@ -110,8 +125,8 @@ function session(options: { sync?: boolean; fail?: boolean } = {}) {
     setChapters: (list) => calls.push(["chapters", list.length]),
     addCaptions: () => calls.push(["captions"]),
   });
-  const run = (start?: number) => {
-    value.prepare(start === undefined ? { id: "7" } : { id: "7", start }, playback);
+  const run = (ref: { start?: number; end?: number } = {}) => {
+    value.prepare({ id: "7", ...ref }, playback);
     value.loaded();
     value.tick(1, false);
     value.unload();
@@ -127,12 +142,56 @@ describe("SceneSession", () => {
   });
 
   it.each([
-    ["a marker clip", {}, 30],
-    ["sync turned off", { sync: false }, undefined],
-  ])("saves nothing for %s", (_, options, start) => {
+    ["a marker clip", {}, { start: 30, end: 40 }],
+    ["sync turned off", { sync: false }, {}],
+  ])("saves nothing for %s", (_, options, ref) => {
     const { calls, run } = session(options);
-    run(start);
+    run(ref);
     expect(calls).toEqual([]);
+  });
+
+  it("syncs a scene opened at a marker", () => {
+    const { calls, run } = session();
+    run({ start: 30 });
+    expect(calls.map((c) => c[0])).toContain("saveActivity");
+  });
+
+  it.each([
+    ["another file loads", (value: SceneSession) => value.discard()],
+    ["the player unloads", (value: SceneSession) => value.unload()],
+  ])("forgets a scene that never opened when %s", (_, drop) => {
+    const { value, calls } = session();
+    value.prepare({ id: "7" }, playback);
+    drop(value);
+    value.loaded();
+    value.tick(1, false);
+    value.unload();
+    expect(value.scene).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
+  it("carries on, without a second play, when the same scene is opened again", () => {
+    const { value, calls } = session();
+    value.prepare({ id: "7" }, playback);
+    value.loaded();
+    value.tick(1, false);
+    value.hold();
+    value.unload();
+    value.discard();
+    value.prepare({ id: "7" }, playback);
+    value.loaded();
+    value.tick(2, false);
+    value.unload();
+    expect(calls.filter((c) => c[0] === "addPlay")).toHaveLength(1);
+  });
+
+  it("closes the scene when it cannot be opened again", () => {
+    const { value } = session();
+    value.prepare({ id: "7" }, playback);
+    value.loaded();
+    value.hold();
+    value.release();
+    expect(value.scene).toBeNull();
   });
 
   it("edits the scene that is playing", async () => {

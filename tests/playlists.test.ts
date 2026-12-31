@@ -69,6 +69,17 @@ describe("sources", () => {
     expect(original).toEqual({ organized: true });
   });
 
+  it("adds performer, studio and tag without loosening the source's own filter", () => {
+    const own = { performers: { value: ["1"], modifier: "INCLUDES" } };
+    const picked = { id: "2", name: "n" };
+    expect(withFacets(own, { performer: picked, studio: picked, tag: picked })).toEqual({
+      ...own,
+      AND: { performers: { value: ["2"], modifier: "INCLUDES" } },
+      studios: { value: ["2"], modifier: "INCLUDES", depth: -1 },
+      tags: { value: ["2"], modifier: "INCLUDES", depth: -1 },
+    });
+  });
+
   it("shuffles with a seeded random sort", () => {
     expect(shuffled({ sort: "date" }, () => 0.5).sort).toBe("random_50000000");
   });

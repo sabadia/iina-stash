@@ -71,4 +71,16 @@ describe.skipIf(!url || !apiKey)("real server", { timeout: 60_000 }, () => {
     const playback = await client.playback(id);
     expect(playback.markers).toHaveLength(detail.scene_markers.length);
   });
+
+  it("combines a performer facet with a performer source", async () => {
+    const { entities } = await client.findEntities("performers", "", 1, 2);
+    const [a, b] = entities;
+    const own = { performers: { value: [a!.id], modifier: "INCLUDES" } };
+    const both = await client.findSceneRefs({
+      perPage: 1,
+      sceneFilter: withFacets(own, { performer: b, tag: undefined }),
+    });
+    const alone = await client.findSceneRefs({ perPage: 1, sceneFilter: own });
+    expect(both.count).toBeLessThanOrEqual(alone.count);
+  });
 });

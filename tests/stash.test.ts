@@ -61,6 +61,16 @@ describe("StashClient", () => {
     });
   });
 
+  it("accepts an unsigned URL from a server with no key", async () => {
+    const open = new StashClient(
+      { url: "https://stash.example", apiKey: "" },
+      sceneWith("https://stash.example/scene/1/stream"),
+    );
+    await expect(open.playback("1")).resolves.toMatchObject({
+      streamUrl: "https://stash.example/scene/1/stream",
+    });
+  });
+
   it("reports a missing scene", async () => {
     await expect(client(answer({ data: { findScene: null } })).playback("1")).rejects.toMatchObject(
       { code: "not_found" },

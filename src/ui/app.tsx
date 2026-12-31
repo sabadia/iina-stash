@@ -74,8 +74,12 @@ export function App({ sidebar = false }: { sidebar?: boolean }) {
       </p>
     );
   }
-  if (!connection || !client || editing) return <Connect config={config} status={status} />;
+  if (!connection || !client || editing) {
+    const cancel = connection ? () => setEditing(false) : undefined;
+    return <Connect config={config} status={status} onCancel={cancel} />;
+  }
 
+  const enqueue = (item: PlayItem) => setQueue((current) => [...current, item]);
   const show = (next: Tab) => {
     setTab(next);
     setOpened(null);
@@ -99,12 +103,12 @@ export function App({ sidebar = false }: { sidebar?: boolean }) {
           ))}
         </div>
         {!sidebar && (
-          <button type="button" onClick={() => setEditing(true)}>
+          <button type="button" class="ghost" onClick={() => setEditing(true)}>
             Server
           </button>
         )}
       </nav>
-      {detail ? (
+      {detail && (
         <>
           <p class="crumb">
             <button type="button" onClick={() => setDetail(null)}>
@@ -116,64 +120,71 @@ export function App({ sidebar = false }: { sidebar?: boolean }) {
             connection={connection}
             id={detail}
             markerSeconds={config.markerSeconds}
+            onQueue={enqueue}
           />
-        </>
-      ) : tab === "now" ? (
-        playing ? (
-          <SceneDetails
-            client={client}
-            connection={connection}
-            id={playing.id}
-            markerSeconds={config.markerSeconds}
-            playing={playing}
-          />
-        ) : (
-          <p class="empty">No Stash scene is playing.</p>
-        )
-      ) : (
-        <>
-          {opened && (
-            <p class="crumb">
-              <button type="button" onClick={() => setOpened(null)}>
-                ‹ Back
-              </button>{" "}
-              {opened.label}
-            </p>
-          )}
-          {source ? (
-            <Scenes
-              key={JSON.stringify(source)}
-              client={client}
-              connection={connection}
-              source={source}
-              limit={config.queueLimit}
-              onQueue={(scene) => setQueue((current) => [...current, toPlayItem(scene)])}
-              onDetails={setDetail}
-            />
-          ) : tab === "filters" ? (
-            <SavedFilters client={client} onOpen={setOpened} />
-          ) : tab === "markers" ? (
-            <Markers
-              client={client}
-              connection={connection}
-              limit={config.queueLimit}
-              markerSeconds={config.markerSeconds}
-            />
-          ) : (
-            tab !== "scenes" &&
-            tab !== "continue" && (
-              <Entities
-                key={tab}
-                client={client}
-                connection={connection}
-                kind={tab}
-                onOpen={setOpened}
-              />
-            )
-          )}
         </>
       )}
-      <Queue items={queue} onChange={setQueue} />
+      {/* Hidden, not removed, so Back returns to the same page, search and filters. */}
+      <div hidden={!!detail}>
+        {tab === "now" ? (
+          playing ? (
+            <SceneDetails
+              client={client}
+              connection={connection}
+              id={playing.id}
+              markerSeconds={config.markerSeconds}
+              playing={playing}
+              onQueue={enqueue}
+            />
+          ) : (
+            <p class="empty">No Stash scene is playing.</p>
+          )
+        ) : (
+          <>
+            {opened && (
+              <p class="crumb">
+                <button type="button" onClick={() => setOpened(null)}>
+                  ‹ Back
+                </button>{" "}
+                {opened.label}
+              </p>
+            )}
+            {source ? (
+              <Scenes
+                key={JSON.stringify(source)}
+                client={client}
+                connection={connection}
+                source={source}
+                limit={config.queueLimit}
+                onQueue={(scene) => enqueue(toPlayItem(scene))}
+                onDetails={setDetail}
+              />
+            ) : tab === "filters" ? (
+              <SavedFilters client={client} onOpen={setOpened} />
+            ) : tab === "markers" ? (
+              <Markers
+                client={client}
+                connection={connection}
+                limit={config.queueLimit}
+                markerSeconds={config.markerSeconds}
+                onQueue={enqueue}
+              />
+            ) : (
+              tab !== "scenes" &&
+              tab !== "continue" && (
+                <Entities
+                  key={tab}
+                  client={client}
+                  connection={connection}
+                  kind={tab}
+                  onOpen={setOpened}
+                />
+              )
+            )}
+          </>
+        )}
+      </div>
+      <Queue items={queue} limit={config.queueLimit} onChange={setQueue} />
     </>
   );
 }

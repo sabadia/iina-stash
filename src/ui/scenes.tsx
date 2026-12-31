@@ -4,7 +4,8 @@ import { formatDuration, sceneTitle, type SceneSummary } from "../core/scene";
 import { collectQueue, shuffled, withFacets, type Facets, type Source } from "../core/source";
 import type { Connection, SceneQuery, StashClient } from "../core/stash";
 import { play, toPlayItem } from "./actions";
-import { Thumb } from "./thumb";
+import { Card } from "./card";
+import { Picker } from "./picker";
 
 const PAGE_SIZE = 40;
 const SORTS = [
@@ -40,7 +41,7 @@ export function Scenes({ client, connection, source, limit, onQueue, onDetails }
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const ascending = sort === "title" || sort === source.sort ? source.direction : undefined;
+  const ascending = sort === source.sort ? source.direction : undefined;
   const query: SceneQuery = {
     q: search,
     sort,
@@ -68,21 +69,26 @@ export function Scenes({ client, connection, source, limit, onQueue, onDetails }
     // `key` stands for the query, which is rebuilt on every render.
   }, [client, key, page]);
 
-  const playList = async (target: SceneQuery, startIndex: number) => {
+  /** `fromId` starts the list at that scene, so next and previous follow what is on screen. */
+  const playList = async (target: SceneQuery, fromId?: string) => {
     try {
       const { items, total } = await collectQueue(client, target, limit);
-      setNotice(total > items.length ? `Playing ${items.length} of ${total} scenes` : "");
-      play(items, startIndex);
+      const found = fromId === undefined ? 0 : items.findIndex((item) => item.id === fromId);
+      if (found >= 0) {
+        setNotice(total > items.length ? `Playing ${items.length} of ${total} scenes` : "");
+        play(items, found);
+        return;
+      }
+      // Beyond the limit, or the order has changed since the page was drawn.
+      const shown = result!.scenes.map(toPlayItem);
+      setNotice(`Playing the ${shown.length} scenes on this page`);
+      play(
+        shown,
+        shown.findIndex((item) => item.id === fromId),
+      );
     } catch (reason) {
       setError(describeError(reason));
     }
-  };
-
-  /** Next and previous follow the list on screen. */
-  const playFrom = (index: number) => {
-    const position = (page - 1) * PAGE_SIZE + index;
-    if (position < limit) void playList(query, position);
-    else play(result!.scenes.map(toPlayItem), index);
   };
 
   const change = <T,>(setter: (value: T) => void) => {
@@ -115,18 +121,35 @@ export function Scenes({ client, connection, source, limit, onQueue, onDetails }
             </option>
           ))}
         </select>
-        <button type="button" disabled={!result?.count} onClick={() => playList(query, 0)}>
-          Play all
-        </button>
         <button
           type="button"
+          class="primary"
           disabled={!result?.count}
-          onClick={() => playList(shuffled(query), 0)}
+          onClick={() => playList(query)}
         >
+          Play all
+        </button>
+        <button type="button" disabled={!result?.count} onClick={() => playList(shuffled(query))}>
           Shuffle
         </button>
       </header>
       <div class="facets">
+        {(
+          [
+            ["performer", "performers", "Performer"],
+            ["studio", "studios", "Studio"],
+            ["tag", "tags", "Tag"],
+          ] as const
+        ).map(([field, kind, label]) => (
+          <Picker
+            key={field}
+            client={client}
+            kind={kind}
+            label={label}
+            value={facets[field]}
+            onChange={(value) => onFacets({ ...facets, [field]: value })}
+          />
+        ))}
         <select
           aria-label="Minimum rating"
           value={facets.minRating ?? ""}
@@ -174,37 +197,31 @@ export function Scenes({ client, connection, source, limit, onQueue, onDetails }
       </div>
       {error && <p role="alert">{error}</p>}
       <ul class="grid">
-        {result?.scenes.map((scene, index) => (
-          <li key={scene.id}>
-            <button type="button" class="card" onClick={() => playFrom(index)}>
-              <Thumb connection={connection} src={scene.paths.screenshot} />
-              {!!scene.resume_time && !!scene.files[0]?.duration && (
-                <progress value={scene.resume_time} max={scene.files[0].duration} />
-              )}
-              <span class="title">{sceneTitle(scene)}</span>
-              <span class="meta">
-                {[
-                  scene.files[0] && formatDuration(scene.files[0].duration),
-                  scene.studio?.name,
-                  scene.date,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </button>
-            <div class="actions">
-              <button type="button" onClick={() => play([toPlayItem(scene)])}>
-                Play only
-              </button>
-              <button type="button" onClick={() => onQueue(scene)}>
-                Add to queue
-              </button>
-              <button type="button" onClick={() => onDetails(scene.id)}>
-                Details
-              </button>
-            </div>
-          </li>
-        ))}
+        {result?.scenes.map((scene) => {
+          const duration = scene.files[0]?.duration;
+          return (
+            <Card
+              key={scene.id}
+              connection={connection}
+              image={scene.paths.screenshot}
+              title={sceneTitle(scene)}
+              meta={[scene.studio?.name, scene.date].filter(Boolean).join(" · ")}
+              badge={duration ? formatDuration(duration) : undefined}
+              stars={scene.rating100 ? Math.round(scene.rating100 / 20) : undefined}
+              progress={duration ? (scene.resume_time ?? 0) / duration : undefined}
+              onOpen={() => playList(query, scene.id)}
+              actions={[
+                {
+                  icon: "playOne",
+                  label: "Play only this",
+                  onClick: () => play([toPlayItem(scene)]),
+                },
+                { icon: "queue", label: "Add to queue", onClick: () => onQueue(scene) },
+                { icon: "info", label: "Details", onClick: () => onDetails(scene.id) },
+              ]}
+            />
+          );
+        })}
       </ul>
       {result && (
         <footer>

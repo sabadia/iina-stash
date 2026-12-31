@@ -1,10 +1,11 @@
 import { useEffect, useState } from "preact/hooks";
 import { describeError } from "../core/errors";
 import { markerItem, markerName, type SceneMarker } from "../core/markers";
+import type { PlayItem } from "../core/protocol";
 import { formatDuration, sceneTitle } from "../core/scene";
 import type { Connection, StashClient } from "../core/stash";
 import { play } from "./actions";
-import { Thumb } from "./thumb";
+import { Card } from "./card";
 
 const PAGE_SIZE = 40;
 
@@ -13,9 +14,10 @@ interface Props {
   connection: Connection;
   limit: number;
   markerSeconds: number;
+  onQueue(item: PlayItem): void;
 }
 
-export function Markers({ client, connection, limit, markerSeconds }: Props) {
+export function Markers({ client, connection, limit, markerSeconds, onQueue }: Props) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<{ count: number; markers: SceneMarker[] } | null>(null);
@@ -39,13 +41,23 @@ export function Markers({ client, connection, limit, markerSeconds }: Props) {
   const clips = (markers: SceneMarker[]) =>
     markers.map((marker) => markerItem(marker, marker.scene, markerSeconds));
 
-  const playList = async (sort?: string) => {
+  const playList = async (sort?: string, fromId?: string) => {
     try {
       const all = await client.findMarkers(search, 1, limit, sort);
+      const found = fromId === undefined ? 0 : all.markers.findIndex((m) => m.id === fromId);
+      if (found < 0) {
+        const shown = result!.markers;
+        setNotice(`Playing the ${shown.length} markers on this page`);
+        play(
+          clips(shown),
+          shown.findIndex((m) => m.id === fromId),
+        );
+        return;
+      }
       setNotice(
         all.count > all.markers.length ? `Playing ${all.markers.length} of ${all.count}` : "",
       );
-      play(clips(all.markers));
+      play(clips(all.markers), found);
     } catch (reason) {
       setError(describeError(reason));
     }
@@ -65,7 +77,7 @@ export function Markers({ client, connection, limit, markerSeconds }: Props) {
             setPage(1);
           }}
         />
-        <button type="button" disabled={!result?.count} onClick={() => playList()}>
+        <button type="button" class="primary" disabled={!result?.count} onClick={() => playList()}>
           Play all
         </button>
         <button
@@ -79,16 +91,19 @@ export function Markers({ client, connection, limit, markerSeconds }: Props) {
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       <ul class="grid">
-        {result?.markers.map((marker, index) => (
-          <li key={marker.id}>
-            <button type="button" class="card" onClick={() => play(clips(result.markers), index)}>
-              <Thumb connection={connection} src={marker.screenshot} />
-              <span class="title">{markerName(marker)}</span>
-              <span class="meta">
-                {formatDuration(marker.seconds)} · {sceneTitle(marker.scene)}
-              </span>
-            </button>
-          </li>
+        {result?.markers.map((marker) => (
+          <Card
+            key={marker.id}
+            connection={connection}
+            image={marker.screenshot}
+            title={markerName(marker)}
+            meta={sceneTitle(marker.scene)}
+            badge={formatDuration(marker.seconds)}
+            onOpen={() => playList(undefined, marker.id)}
+            actions={[
+              { icon: "queue", label: "Add to queue", onClick: () => onQueue(clips([marker])[0]!) },
+            ]}
+          />
         ))}
       </ul>
       {result && (

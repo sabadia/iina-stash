@@ -9,7 +9,7 @@ is recorded back in Stash.
 - IINA 1.5.2 (the version it is tested with).
 - A Stash server that hands out signed stream URLs: Stash 0.32 or later. It is tested against a
   development build between 0.31.1 and 0.32.0.
-- A Stash API key, if your server requires a login.
+- A Stash API key, if your server requires a login. Without a login, leave the key empty.
 
 ## Install
 
@@ -21,7 +21,7 @@ Network requests are allowed to any host, because your server's address is not k
 
 ## Connect
 
-1. Choose **Stash Browser…** in the Plugin menu.
+1. Choose **Stash Browser…** in the Plugin menu (⌘B).
 2. Enter the server address (for example `http://192.168.1.10:9999`) and the API key, found in Stash
    under Settings, Security.
 3. Press **Connect**.
@@ -30,11 +30,12 @@ The address is saved in the plugin's preferences and the key in the macOS Keycha
 
 ## Browse and play
 
-- **Scenes**: search, sort, and filter by rating, resolution and played state.
+- **Scenes**: search, sort, and filter by performer, studio, tag, rating, resolution and played state.
 - **Continue watching**, **Saved filters**, **Performers**, **Studios**, **Tags**, **Groups**.
 - **Markers**: search markers and play them as clips.
 - Click a scene to play the current list from that scene. **Play all** and **Shuffle** queue the
-  whole result. **Play only** plays one scene. **Add to queue** builds your own list.
+  whole result.
+- Point at a card for its buttons: play only this scene, add to the queue, or details.
 - **Details** shows a scene's description, performers, tags and markers, with **Open in Stash**.
 
 A playlist holds up to 1,000 items by default. A notice says when a list was cut.
@@ -64,8 +65,10 @@ how long a marker without an end plays.
 
 - One server. No editing of tags or metadata, no deleting, no images or galleries.
 - Video is played directly, without transcoding.
-- Signed stream URLs last four hours. Each scene gets a new one when it opens; seeking in a single
-  scene that has been open for longer than that has not been tested.
+- Signed stream URLs last four hours. A scene open for longer is reloaded with a new one at the same
+  place, so expect one short pause.
+- If a scene's file is missing from the server, IINA's Online Media plugin may also try its signed
+  URL with yt-dlp, which then appears in IINA's log.
 - IINA 1.5.2 crashed once during development when a plugin was unloaded while a player was open. Quit
   IINA after disabling or removing the plugin.
 

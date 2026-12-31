@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { describeError } from "../core/errors";
 import { markerItem, markerName } from "../core/markers";
-import type { EditRequest } from "../core/protocol";
+import type { EditRequest, PlayItem } from "../core/protocol";
 import { formatDuration, sceneTitle } from "../core/scene";
 import type { SceneState } from "../core/scene-session";
 import type { Connection, SceneDetail, StashClient } from "../core/stash";
@@ -15,7 +15,8 @@ interface Props {
   id: string;
   markerSeconds: number;
   /** Set for the scene playing now, which can be edited. */
-  playing?: SceneState;
+  playing?: SceneState | undefined;
+  onQueue(item: PlayItem): void;
 }
 
 const edit = (action: EditRequest["action"], value = 0) => {
@@ -56,7 +57,7 @@ function Controls({ scene }: { scene: SceneState }) {
   );
 }
 
-export function SceneDetails({ client, connection, id, markerSeconds, playing }: Props) {
+export function SceneDetails({ client, connection, id, markerSeconds, playing, onQueue }: Props) {
   const [scene, setScene] = useState<SceneDetail | null>(null);
   const [error, setError] = useState("");
 
@@ -84,10 +85,17 @@ export function SceneDetails({ client, connection, id, markerSeconds, playing }:
       {playing && <Controls scene={playing} />}
       <p>
         {!playing && (
-          <button type="button" onClick={() => play([{ id: scene.id, title, duration }])}>
+          <button
+            type="button"
+            class="primary"
+            onClick={() => play([{ id: scene.id, title, duration }])}
+          >
             Play
           </button>
         )}{" "}
+        <button type="button" onClick={() => onQueue({ id: scene.id, title, duration })}>
+          Add to queue
+        </button>{" "}
         <button type="button" onClick={() => post("open", scene.id)}>
           Open in Stash
         </button>
@@ -109,7 +117,11 @@ export function SceneDetails({ client, connection, id, markerSeconds, playing }:
               <li key={marker.id}>
                 <button
                   type="button"
-                  onClick={() => play([{ id: scene.id, title, start: marker.seconds }])}
+                  onClick={() =>
+                    playing
+                      ? edit("seek", marker.seconds)
+                      : play([{ id: scene.id, title, start: marker.seconds }])
+                  }
                 >
                   {formatDuration(marker.seconds)} {markerName(marker)}
                 </button>

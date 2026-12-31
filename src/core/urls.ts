@@ -54,3 +54,9 @@ export function parseStreamUrl(baseUrl: string, url: string): StreamRef | null {
   if (match[3] !== undefined) ref.end = Number(match[3]);
   return ref;
 }
+
+/** When a signed address stops working, in Unix seconds. */
+export function expiryOf(url: string): number | undefined {
+  const match = /[?&]expires=(\d+)/.exec(url);
+  return match ? Number(match[1]) : undefined;
+}
