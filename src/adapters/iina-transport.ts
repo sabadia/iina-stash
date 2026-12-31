@@ -7,9 +7,13 @@ export const iinaTransport: Transport = (url, apiKey, body) =>
     const timer = setTimeout(() => reject(new Error("timeout")), TIMEOUT_MS);
     const done = (response: { statusCode?: number; data?: unknown }) => {
       clearTimeout(timer);
-      // IINA rejects with the response for HTTP errors, and without a status for network ones.
-      if (response?.statusCode) resolve({ status: response.statusCode, body: response.data });
-      else reject(new Error("network"));
+      // HTTP callbacks arrive on a background thread. A timer moves what follows to the main
+      // thread, where menus and windows may be touched.
+      setTimeout(() => {
+        // IINA rejects with the response for HTTP errors, and without a status for network ones.
+        if (response?.statusCode) resolve({ status: response.statusCode, body: response.data });
+        else reject(new Error("network"));
+      }, 0);
     };
     iina.http
       .post(url, {

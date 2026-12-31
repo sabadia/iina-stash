@@ -54,6 +54,11 @@ export interface Playback {
   streamUrl: string;
   resumeTime: number;
   duration: number;
+  rating100: number | null;
+  oCounter: number;
+  organized: boolean;
+  trackActivity: boolean;
+  minimumPlayPercent: number;
 }
 
 const SUMMARY = `id title date rating100 play_count resume_time
@@ -146,18 +151,25 @@ export class StashClient {
     return data.findSavedFilters;
   }
 
-  /** What is needed just before a scene opens: a fresh signed URL and where to resume. */
+  /** What is needed just before a scene opens: a fresh signed URL and its current state. */
   async playback(id: string): Promise<Playback> {
     const data = await this.query<{
       findScene: {
         resume_time: number | null;
+        rating100: number | null;
+        o_counter: number | null;
+        organized: boolean;
         files: { duration: number }[];
         paths: { stream: string | null };
       } | null;
+      configuration: { ui: { trackActivity?: boolean; minimumPlayPercent?: number } };
     }>(
       `query Playback($id: ID!) {
-          findScene(id: $id) { resume_time files { duration } paths { stream } }
-        }`,
+        findScene(id: $id) {
+          resume_time rating100 o_counter organized files { duration } paths { stream }
+        }
+        configuration { ui }
+      }`,
       { id },
     );
     const scene = data.findScene;
@@ -167,10 +179,56 @@ export class StashClient {
     if (!/[?&]signature=/.test(stream) || /[?&]apikey=/i.test(stream)) {
       throw new StashError("unsigned");
     }
+    const ui = data.configuration.ui;
     return {
       streamUrl: rebase(this.connection.url, stream),
       resumeTime: scene.resume_time ?? 0,
       duration: scene.files[0]?.duration ?? 0,
+      rating100: scene.rating100,
+      oCounter: scene.o_counter ?? 0,
+      organized: scene.organized,
+      trackActivity: ui.trackActivity ?? true,
+      minimumPlayPercent: ui.minimumPlayPercent ?? 0,
     };
+  }
+
+  async saveActivity(id: string, resumeTime: number, playDuration: number): Promise<void> {
+    await this.query(
+      `mutation Activity($id: ID!, $resume: Float, $played: Float) {
+        sceneSaveActivity(id: $id, resume_time: $resume, playDuration: $played)
+      }`,
+      { id, resume: resumeTime, played: playDuration },
+    );
+  }
+
+  async addPlay(id: string): Promise<void> {
+    await this.query("mutation Play($id: ID!) { sceneAddPlay(id: $id) { count } }", { id });
+  }
+
+  async setRating(id: string, rating100: number | null): Promise<void> {
+    await this.update({ id, rating100 });
+  }
+
+  async setOrganized(id: string, organized: boolean): Promise<void> {
+    await this.update({ id, organized });
+  }
+
+  private async update(input: Record<string, unknown>): Promise<void> {
+    await this.query(
+      "mutation Update($input: SceneUpdateInput!) { sceneUpdate(input: $input) { id } }",
+      {
+        input,
+      },
+    );
+  }
+
+  /** Returns the new count. */
+  async changeOCounter(id: string, delta: 1 | -1): Promise<number> {
+    const field = delta > 0 ? "sceneAddO" : "sceneDeleteO";
+    const data = await this.query<Record<string, { count: number }>>(
+      `mutation O($id: ID!) { ${field}(id: $id) { count } }`,
+      { id },
+    );
+    return data[field]!.count;
   }
 }

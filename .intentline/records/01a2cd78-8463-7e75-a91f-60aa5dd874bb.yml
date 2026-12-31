@@ -1,0 +1,35 @@
+schema_version: 1
+id: 01a2cd78-8463-7e75-a91f-60aa5dd874bb
+status: draft
+created_at: '2026-12-31T18:59:17Z'
+updated_at: '2026-12-31T18:59:17Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: sabadia
+  tool: claude-code
+goal: 'M3: keep Stash''s resume position, play count, rating, O-counter and organized flag in step with what happens in IINA'
+constraints:
+- Never assign to a Plugin menu item after creating it; rebuild the menu (IINA aborts otherwise)
+- HTTP replies continue on the main thread
+- A start position is always set when Stash resume is on, zero included
+rejected: []
+assumptions: []
+falsifier: IINA crashes on a scene edit, or a scene Stash reports at 0 resumes mid-way
+evidence: []
+links:
+- path: src/core/activity.ts
+  start_line: null
+  end_line: null
+- path: src/core/scene-session.ts
+  start_line: null
+  end_line: null
+- path: src/adapters/stash-menu.ts
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

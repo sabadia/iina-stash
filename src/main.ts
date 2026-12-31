@@ -1,11 +1,13 @@
 import { loadConnection } from "./adapters/credentials";
 import { iinaTransport } from "./adapters/iina-transport";
+import { renderStashMenu } from "./adapters/stash-menu";
 import { errorCode, StashError } from "./core/errors";
 import { PlaybackController, type PlayerPort } from "./core/playback";
 import type { PlayRequest } from "./core/protocol";
+import { SceneSession, type SceneState } from "./core/scene-session";
 import { StashClient } from "./core/stash";
 
-const { core, mpv, file, utils, preferences, global: host, console: log } = iina;
+const { core, mpv, file, utils, preferences, menu, event, global: host, console: log } = iina;
 const QUEUE_FILE = "@tmp/queue.m3u8";
 
 const player: PlayerPort = {
@@ -22,14 +24,24 @@ const player: PlayerPort = {
   notify: (message) => core.osd(message),
 };
 
+function client(): StashClient | null {
+  const connection = loadConnection();
+  return connection ? new StashClient(connection, iinaTransport) : null;
+}
+
+export const session = new SceneSession({
+  client,
+  syncEnabled: () => preferences.get("sync_activity") !== false,
+  notify: (message) => core.osd(message),
+  log: (line) => log.log(line),
+  changed: updateMenu,
+});
+
 const controller = new PlaybackController({
   player,
   baseUrl: () => loadConnection()?.url ?? "",
-  resolve(id) {
-    const connection = loadConnection();
-    if (!connection) return Promise.reject(new StashError("unauthorized"));
-    return new StashClient(connection, iinaTransport).playback(id);
-  },
+  resolve: (id) => client()?.playback(id) ?? Promise.reject(new StashError("unauthorized")),
+  prepared: (ref, playback) => session.prepare(ref, playback),
   resumeEnabled: () => preferences.get("resume") !== false,
   log: (line) => log.log(line),
 });
@@ -44,6 +56,25 @@ mpv.addHook("on_load", 50, async (next) => {
     next?.();
   }
 });
+
+// The position is still readable in on_unload, so the last one gets saved.
+mpv.addHook("on_unload", 50, () => {
+  session.tick(mpv.getNumber("time-pos"), core.status.paused);
+  session.unload();
+});
+event.on("iina.file-loaded", () => session.loaded());
+event.on("iina.window-will-close", () => session.unload());
+setInterval(() => {
+  if (session.scene && !core.status.idle) {
+    session.tick(mpv.getNumber("time-pos"), core.status.paused);
+  }
+}, 1000);
+
+// Scene changes can arrive while the menu is being read, so it is rebuilt on the next turn.
+function updateMenu(scene: SceneState | null): void {
+  setTimeout(() => renderStashMenu(menu, session, scene), 0);
+}
+updateMenu(null);
 
 // Replies are deferred: answering a global message in the same call can crash IINA.
 host.onMessage("play", (request: PlayRequest) => {

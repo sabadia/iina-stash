@@ -9,7 +9,17 @@ const client = (transport: Transport) => new StashClient(connection, transport);
 
 const sceneWith = (stream: string) =>
   answer({
-    data: { findScene: { resume_time: 9, files: [{ duration: 100 }], paths: { stream } } },
+    data: {
+      findScene: {
+        resume_time: 9,
+        rating100: 60,
+        o_counter: null,
+        organized: true,
+        files: [{ duration: 100 }],
+        paths: { stream },
+      },
+      configuration: { ui: {} },
+    },
   });
 
 describe("StashClient", () => {
@@ -28,6 +38,11 @@ describe("StashClient", () => {
       streamUrl: "https://stash.example/scene/1/stream?cid=a&expires=1&signature=s",
       resumeTime: 9,
       duration: 100,
+      rating100: 60,
+      oCounter: 0,
+      organized: true,
+      trackActivity: true,
+      minimumPlayPercent: 0,
     });
   });
 
