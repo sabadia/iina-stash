@@ -61,4 +61,14 @@ describe.skipIf(!url || !apiKey)("real server", { timeout: 60_000 }, () => {
     const playback = await client.playback(scenes[0]!.id);
     expect(playback.streamUrl).toContain("signature=");
   });
+
+  it("lists markers and reads a marked scene", async () => {
+    const { count, markers } = await client.findMarkers("", 1, 3);
+    expect(count).toBeGreaterThan(0);
+    const id = markers[0]!.scene.id;
+    const detail = await client.sceneDetail(id);
+    expect(detail.scene_markers.length).toBeGreaterThan(0);
+    const playback = await client.playback(id);
+    expect(playback.markers).toHaveLength(detail.scene_markers.length);
+  });
 });

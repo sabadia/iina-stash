@@ -1,9 +1,10 @@
+import { openInStash, uiConfig } from "./adapters/config";
 import { loadConnection, saveConnection } from "./adapters/credentials";
 import { iinaTransport } from "./adapters/iina-transport";
 import { encodePayload } from "./core/bridge";
 import { describeError, errorCode } from "./core/errors";
 import { PlayerLink } from "./core/player-link";
-import type { ConnectRequest, ConnectResult, PlayRequest, UiConfig } from "./core/protocol";
+import type { ConnectRequest, ConnectResult, PlayRequest } from "./core/protocol";
 import { StashClient } from "./core/stash";
 import { normalizeBaseUrl } from "./core/urls";
 
@@ -23,21 +24,7 @@ host.onMessage("player-ready", () => link.heard());
 
 const send = (name: string, data: unknown) => browser.postMessage(name, encodePayload(data));
 
-function queueLimit(): number {
-  const value = Math.floor(Number(iina.preferences.get("queue_limit")));
-  return value >= 1 ? Math.min(value, 5000) : 1000;
-}
-
-function sendConfig(): void {
-  const connection = loadConnection();
-  const config: UiConfig = {
-    url: connection?.url ?? "",
-    apiKey: connection?.apiKey ?? "",
-    connected: connection !== null,
-    queueLimit: queueLimit(),
-  };
-  send("config", config);
-}
+const sendConfig = () => send("config", uiConfig());
 
 async function connect(request: ConnectRequest): Promise<ConnectResult> {
   try {
@@ -75,6 +62,7 @@ export function openBrowser(): void {
         if (!sent) log.error("no player answered");
       });
     });
+    browser.onMessage("open", (id: string) => openInStash(id));
     browser.setProperty({ title: "Stash", resizable: true });
     browser.setFrame(1100, 760);
     browserLoaded = true;

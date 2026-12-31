@@ -20,6 +20,7 @@
     "url": "",
     "resume": true,
     "sync_activity": true,
+    "marker_seconds": 30,
     "queue_limit": 1000
   },
   "preferencesPage": "preferences.html"

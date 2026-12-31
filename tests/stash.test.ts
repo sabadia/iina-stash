@@ -16,7 +16,9 @@ const sceneWith = (stream: string) =>
         o_counter: null,
         organized: true,
         files: [{ duration: 100 }],
-        paths: { stream },
+        paths: { stream, caption: null },
+        scene_markers: [],
+        captions: null,
       },
       configuration: { ui: {} },
     },
@@ -43,6 +45,8 @@ describe("StashClient", () => {
       organized: true,
       trackActivity: true,
       minimumPlayPercent: 0,
+      markers: [],
+      captions: [],
     });
   });
 

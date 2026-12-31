@@ -28,9 +28,10 @@ export interface ScenesProps {
   source: Source;
   limit: number;
   onQueue(scene: SceneSummary): void;
+  onDetails(id: string): void;
 }
 
-export function Scenes({ client, connection, source, limit, onQueue }: ScenesProps) {
+export function Scenes({ client, connection, source, limit, onQueue, onDetails }: ScenesProps) {
   const [search, setSearch] = useState(source.q ?? "");
   const [sort, setSort] = useState(source.sort ?? "date");
   const [facets, setFacets] = useState<Facets>({});
@@ -197,6 +198,9 @@ export function Scenes({ client, connection, source, limit, onQueue }: ScenesPro
               </button>
               <button type="button" onClick={() => onQueue(scene)}>
                 Add to queue
+              </button>
+              <button type="button" onClick={() => onDetails(scene.id)}>
+                Details
               </button>
             </div>
           </li>

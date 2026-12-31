@@ -151,3 +151,34 @@ progress {
   gap: 8px;
   justify-content: space-between;
 }
+.detail {
+  padding: 0 14px 14px;
+}
+.detail .thumb {
+  max-width: 480px;
+}
+.description {
+  white-space: pre-wrap;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.compact nav,
+.compact header {
+  flex-wrap: wrap;
+  padding: 8px;
+}
+.compact .grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 0 8px;
+}
+.compact .actions {
+  flex-wrap: wrap;
+}
+.compact footer {
+  flex-wrap: wrap;
+}
