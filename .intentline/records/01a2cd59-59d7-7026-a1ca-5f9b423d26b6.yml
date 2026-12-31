@@ -1,0 +1,32 @@
+schema_version: 1
+id: 01a2cd59-59d7-7026-a1ca-5f9b423d26b6
+status: draft
+created_at: '2026-12-31T18:25:14Z'
+updated_at: '2026-12-31T18:25:14Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: sabadia
+  tool: claude-code
+goal: 'Play Stash scenes without the API key ever reaching mpv: resolve a signed stream URL in the on_load hook'
+constraints: []
+rejected:
+- option: ApiKey header via mpv.set
+  reason: IINA/mpv write the value into their logs
+- option: ?apikey= stream URLs
+  reason: Key lands in playlist, history and logs
+assumptions:
+- Stash server signs stream URLs (0.32.0+)
+falsifier: The API key appears in iina.log, mpv.log or history.plist after playback
+evidence: []
+links:
+- path: docs/spike.md
+  start_line: null
+  end_line: null
+adr: null
+risks:
+- A signed URL expires after 4 hours during a long pause
+source:
+  kind: flags
+  ref: null
