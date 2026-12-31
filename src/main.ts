@@ -12,7 +12,8 @@ import { StashClient } from "./core/stash";
 
 const { core, mpv, file, utils, preferences, menu, event, sidebar, console: log } = iina;
 const { global: host } = iina;
-const QUEUE_FILE = "@tmp/queue.m3u8";
+// @tmp is shared by every player, so each writes its own queue.
+const QUEUE_FILE = `@tmp/queue-${Date.now()}-${Math.floor(Math.random() * 1e6)}.m3u8`;
 
 const player: PlayerPort = {
   isIdle: () => core.status.idle,
@@ -26,6 +27,10 @@ const player: PlayerPort = {
   set: (name, value) => mpv.set(name, value),
   command: (name, args) => mpv.command(name, args),
   notify: (message) => core.osd(message),
+  reveal() {
+    core.window.miniaturized = false;
+    mpv.set("pause", false);
+  },
 };
 
 function client(): StashClient | null {
@@ -43,7 +48,13 @@ export const session = new SceneSession({
     sendToSidebar("now", scene);
   },
   setChapters: (list) => mpv.set("chapter-list", list as unknown as string),
-  addCaptions: (captions) => void addCaptions(captions, (line) => log.log(line)),
+  addCaptions(captions) {
+    const id = session.scene?.id;
+    if (!id) return;
+    const name = `${host.getLabel() ?? "player"}-${id}`;
+    const stillWanted = () => session.scene?.id === id;
+    void addCaptions(captions, name, stillWanted, (line) => log.log(line));
+  },
 });
 
 const controller = new PlaybackController({
@@ -51,6 +62,9 @@ const controller = new PlaybackController({
   baseUrl: () => loadConnection()?.url ?? "",
   resolve: (id) => client()?.playback(id) ?? Promise.reject(new StashError("unauthorized")),
   prepared: (ref, playback) => session.prepare(ref, playback),
+  loading: () => session.discard(),
+  failed: () => session.release(),
+  now: () => Date.now() / 1000,
   resumeEnabled: () => preferences.get("resume") !== false,
   log: (line) => log.log(line),
 });
@@ -71,11 +85,19 @@ mpv.addHook("on_unload", 50, () => {
   session.tick(mpv.getNumber("time-pos"), core.status.paused);
   session.unload();
 });
-event.on("iina.file-loaded", () => session.loaded());
+event.on("iina.file-loaded", () => {
+  session.loaded();
+  sendConfig();
+  if (controller.takeRepause()) setTimeout(() => core.pause(), 200);
+});
 event.on("iina.window-will-close", () => session.unload());
 setInterval(() => {
-  if (session.scene && !core.status.idle) {
-    session.tick(mpv.getNumber("time-pos"), core.status.paused);
+  if (!session.scene || core.status.idle) return;
+  const position = mpv.getNumber("time-pos");
+  session.tick(position, core.status.paused);
+  if (controller.expiring()) {
+    session.hold();
+    controller.reopen(position, core.status.paused);
   }
 }, 1000);
 
@@ -89,8 +111,20 @@ function sendToSidebar(name: string, data: unknown): void {
   if (sidebarLoaded) sidebar.postMessage(name, encodePayload(data));
 }
 
+// The server or key may have changed in the browser window since the sidebar was told.
+let sentConfig = "";
+function sendConfig(): void {
+  if (!sidebarLoaded) return;
+  const config = uiConfig();
+  const next = JSON.stringify(config);
+  if (next === sentConfig) return;
+  sentConfig = next;
+  sendToSidebar("config", config);
+}
+
 function edit({ action, value }: EditRequest): void {
-  if (action === "rate") void session.setRating(value);
+  if (action === "seek") core.seekTo(value);
+  else if (action === "rate") void session.setRating(value);
   else if (action === "o") void session.changeOCounter(value < 0 ? -1 : 1);
   else void session.toggleOrganized();
 }
@@ -102,7 +136,8 @@ event.on("iina.window-loaded", () => {
   sidebar.onMessage("ready", () => {
     setTimeout(() => {
       sidebarLoaded = true;
-      sendToSidebar("config", uiConfig());
+      sentConfig = "";
+      sendConfig();
       sendToSidebar("now", session.scene);
     }, 0);
   });
@@ -120,6 +155,7 @@ host.onMessage("play", (request: PlayRequest) => {
 host.onMessage("ping", () => {
   setTimeout(() => host.postMessage("pong", {}), 0);
 });
+// Posted at load, not on window-loaded: a new player has no window until it opens something.
 if (host.getLabel() === "stash") {
   setTimeout(() => host.postMessage("player-ready", {}), 0);
 }

@@ -33,26 +33,53 @@ export function entitySource(kind: EntityKind, entity: { id: string; name: strin
   }
 }
 
+export interface Picked {
+  id: string;
+  name: string;
+}
+
 export interface Facets {
+  performer?: Picked | undefined;
+  studio?: Picked | undefined;
+  tag?: Picked | undefined;
   /** Stars, 1 to 5. */
-  minRating?: number;
-  resolution?: "STANDARD_HD" | "FULL_HD" | "FOUR_K";
-  played?: "yes" | "no";
+  minRating?: number | undefined;
+  resolution?: "STANDARD_HD" | "FULL_HD" | "FOUR_K" | undefined;
+  played?: "yes" | "no" | undefined;
 }
 
 // Stash only offers "greater than", so "at least" is greater than the step below.
 const BELOW = { STANDARD_HD: "WEB_HD", FULL_HD: "STANDARD_HD", FOUR_K: "QUAD_HD" } as const;
 
-export function withFacets(filter: Record<string, unknown> = {}, facets: Facets) {
-  const out = { ...filter };
+type Filter = Record<string, unknown>;
+
+/** Adds a condition. One the filter already has on the same field is kept, and both must hold. */
+function narrow(filter: Filter, key: string, value: unknown): Filter {
+  if (!(key in filter)) return { ...filter, [key]: value };
+  return { ...filter, AND: narrow((filter.AND as Filter | undefined) ?? {}, key, value) };
+}
+
+export function withFacets(filter: Filter = {}, facets: Facets) {
+  let out = { ...filter };
+  const includes = (picked: Picked, depth?: number) => ({
+    value: [picked.id],
+    modifier: "INCLUDES",
+    ...(depth === undefined ? {} : { depth }),
+  });
+  if (facets.performer) out = narrow(out, "performers", includes(facets.performer));
+  if (facets.studio) out = narrow(out, "studios", includes(facets.studio, -1));
+  if (facets.tag) out = narrow(out, "tags", includes(facets.tag, -1));
   if (facets.minRating) {
-    out.rating100 = { modifier: "GREATER_THAN", value: facets.minRating * 20 - 1 };
+    out = narrow(out, "rating100", { modifier: "GREATER_THAN", value: facets.minRating * 20 - 1 });
   }
   if (facets.resolution) {
-    out.resolution = { modifier: "GREATER_THAN", value: BELOW[facets.resolution] };
+    out = narrow(out, "resolution", { modifier: "GREATER_THAN", value: BELOW[facets.resolution] });
   }
   if (facets.played) {
-    out.play_count = { modifier: facets.played === "yes" ? "GREATER_THAN" : "EQUALS", value: 0 };
+    out = narrow(out, "play_count", {
+      modifier: facets.played === "yes" ? "GREATER_THAN" : "EQUALS",
+      value: 0,
+    });
   }
   return out;
 }

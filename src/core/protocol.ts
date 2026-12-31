@@ -20,8 +20,8 @@ export interface UiConfig {
 }
 
 export interface EditRequest {
-  action: "rate" | "o" | "organized";
-  /** Stars for `rate`, 1 or -1 for `o`. */
+  action: "rate" | "o" | "organized" | "seek";
+  /** Stars for `rate`, 1 or -1 for `o`, seconds for `seek`. */
   value: number;
 }
 

@@ -1,7 +1,8 @@
 /** The rules Stash's own web player uses to record what was watched. */
 export interface ActivitySink {
-  addPlay(id: string): void;
-  saveActivity(id: string, resumeTime: number, playDuration: number): void;
+  /** Both resolve to whether the server took the write; one it refused is sent again. */
+  addPlay(id: string): Promise<boolean>;
+  saveActivity(id: string, resumeTime: number, playDuration: number): Promise<boolean>;
 }
 
 export interface ActivitySession {
@@ -59,10 +60,15 @@ export class ActivityTracker {
     const { duration } = session;
     if (!this.counted && (100 / duration) * this.total >= session.minimumPlayPercent) {
       this.counted = true;
-      this.sink.addPlay(session.id);
+      void this.sink.addPlay(session.id).then((ok) => {
+        if (!ok && this.session === session) this.counted = false;
+      });
     }
     const finished = duration > 0 && this.position / duration >= FINISHED_AT;
-    this.sink.saveActivity(session.id, finished ? 0 : this.position, this.unsent);
+    const played = this.unsent;
+    void this.sink.saveActivity(session.id, finished ? 0 : this.position, played).then((ok) => {
+      if (!ok && this.session === session) this.unsent += played;
+    });
     this.sentPosition = this.position;
     this.unsent = 0;
   }

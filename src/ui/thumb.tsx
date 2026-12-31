@@ -4,7 +4,7 @@ import { rebase } from "../core/urls";
 
 /** Images need the ApiKey header, so they are fetched when they scroll into view. */
 export function Thumb({ connection, src }: { connection: Connection; src: string | null }) {
-  const frame = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLSpanElement>(null);
   const [image, setImage] = useState("");
 
   useEffect(() => {
@@ -36,8 +36,8 @@ export function Thumb({ connection, src }: { connection: Connection; src: string
   }, [connection, src]);
 
   return (
-    <div class="thumb" ref={frame}>
+    <span class="thumb" ref={frame}>
       {image && <img src={image} alt="" />}
-    </div>
+    </span>
   );
 }

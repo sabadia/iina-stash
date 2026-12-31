@@ -3,7 +3,7 @@ import { describeError } from "../core/errors";
 import { convertSavedFilter, type SavedFilter } from "../core/saved-filter";
 import { entitySource, type EntityKind, type Source } from "../core/source";
 import type { Connection, Entity, StashClient } from "../core/stash";
-import { Thumb } from "./thumb";
+import { Card } from "./card";
 
 const PAGE_SIZE = 60;
 
@@ -27,7 +27,7 @@ export function Entities({
     let stale = false;
     const timer = setTimeout(() => {
       client.findEntities(kind, search, page, PAGE_SIZE).then(
-        (next) => !stale && setResult(next),
+        (next) => !stale && (setResult(next), setError("")),
         (reason) => !stale && setError(describeError(reason)),
       );
     }, 250);
@@ -53,15 +53,16 @@ export function Entities({
         />
       </header>
       {error && <p role="alert">{error}</p>}
-      <ul class="grid">
+      <ul class={`grid ${kind}`}>
         {result?.entities.map((entity) => (
-          <li key={entity.id}>
-            <button type="button" class="card" onClick={() => onOpen(entitySource(kind, entity))}>
-              <Thumb connection={connection} src={entity.image_path ?? null} />
-              <span class="title">{entity.name}</span>
-              <span class="meta">{entity.scene_count} scenes</span>
-            </button>
-          </li>
+          <Card
+            key={entity.id}
+            connection={connection}
+            image={entity.image_path ?? null}
+            title={entity.name}
+            meta={`${entity.scene_count} scenes`}
+            onOpen={() => onOpen(entitySource(kind, entity))}
+          />
         ))}
       </ul>
       {pages > 1 && (

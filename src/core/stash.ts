@@ -206,7 +206,9 @@ export class StashClient {
     if (!scene?.paths.stream) throw new StashError("not_found");
     const stream = scene.paths.stream;
     // An unsigned URL from an older server carries the API key itself.
-    if (!/[?&]signature=/.test(stream) || /[?&]apikey=/i.test(stream)) {
+    // Without a key there is nothing to protect, and such a server signs nothing.
+    const unsigned = !!this.connection.apiKey && !/[?&]signature=/.test(stream);
+    if (unsigned || /[?&]apikey=/i.test(stream)) {
       throw new StashError("unsigned");
     }
     const ui = data.configuration.ui;

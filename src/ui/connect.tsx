@@ -2,7 +2,14 @@ import { useState } from "preact/hooks";
 import type { ConnectRequest, UiConfig } from "../core/protocol";
 import { post } from "./bridge";
 
-export function Connect({ config, status }: { config: UiConfig; status: string }) {
+interface Props {
+  config: UiConfig;
+  status: string;
+  /** Set when there is a working connection to go back to. */
+  onCancel?: (() => void) | undefined;
+}
+
+export function Connect({ config, status, onCancel }: Props) {
   const [url, setUrl] = useState(config.url);
   const [apiKey, setApiKey] = useState("");
 
@@ -26,11 +33,19 @@ export function Connect({ config, status }: { config: UiConfig; status: string }
           value={apiKey}
           placeholder={config.connected ? "Leave empty to keep the saved key" : ""}
           onInput={(e) => setApiKey(e.currentTarget.value)}
-          required={!config.connected}
         />
       </label>
-      <p class="hint">In Stash: Settings, Security, API Key.</p>
-      <button type="submit">Connect</button>
+      <p class="hint">
+        In Stash: Settings, Security, API Key. Leave empty if your server has no login.
+      </p>
+      <button type="submit" class="primary">
+        Connect
+      </button>
+      {onCancel && (
+        <button type="button" onClick={onCancel}>
+          Cancel
+        </button>
+      )}
       <p role="status">{status}</p>
     </form>
   );

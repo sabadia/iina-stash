@@ -7,7 +7,8 @@ const ACCOUNT = "apikey";
 export function loadConnection(): Connection | null {
   const url = iina.preferences.get("url");
   const apiKey = iina.utils.keychainRead(SERVICE, ACCOUNT);
-  return typeof url === "string" && url && apiKey ? { url, apiKey } : null;
+  // A server without authentication has no key.
+  return typeof url === "string" && url ? { url, apiKey: apiKey || "" } : null;
 }
 
 export function saveConnection({ url, apiKey }: Connection): boolean {

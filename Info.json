@@ -1,9 +1,9 @@
 {
   "name": "Stash",
   "identifier": "com.github.sabadia.iina-stash",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "ghRepo": "sabadia/iina-stash",
-  "ghVersion": 1,
+  "ghVersion": 2,
   "description": "Browse and play your Stash library in IINA.",
   "author": {
     "name": "sabadia",

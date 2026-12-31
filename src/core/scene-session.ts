@@ -26,6 +26,8 @@ export class SceneSession {
   scene: SceneState | null = null;
   private pending: { ref: StreamRef; playback: Playback } | null = null;
   private readonly tracker: ActivityTracker;
+  /** Set while the same scene is being opened again, so its watching carries on. */
+  private held = false;
 
   constructor(private readonly deps: SessionDeps) {
     this.tracker = new ActivityTracker({
@@ -40,10 +42,33 @@ export class SceneSession {
     this.pending = { ref, playback };
   }
 
+  hold(): void {
+    this.held = true;
+  }
+
+  /** The scene did not open again after all. */
+  release(): void {
+    if (!this.held) return;
+    this.held = false;
+    this.unload();
+  }
+
+  /** Another file is loading, so an earlier one that never opened is forgotten. */
+  discard(): void {
+    this.pending = null;
+  }
+
   /** The file is playing. */
   loaded(): void {
     const pending = this.pending;
     this.pending = null;
+    const held = this.held;
+    this.held = false;
+    if (held && pending?.ref.id === this.scene?.id) {
+      if (pending) this.show(pending.playback);
+      return;
+    }
+    if (held) this.unload();
     if (!pending) return;
     const { ref, playback } = pending;
     this.scene = {
@@ -53,7 +78,7 @@ export class SceneSession {
       organized: playback.organized,
     };
     // A marker clip is a fragment: saving its position would lose the scene's resume point.
-    if (ref.start === undefined && playback.trackActivity && this.deps.syncEnabled()) {
+    if (ref.end === undefined && playback.trackActivity && this.deps.syncEnabled()) {
       this.tracker.start({
         id: ref.id,
         duration: playback.duration,
@@ -61,6 +86,11 @@ export class SceneSession {
       });
     }
     this.deps.changed(this.scene);
+    this.show(playback);
+  }
+
+  /** What the player forgets whenever a file is opened. */
+  private show(playback: Playback): void {
     const list = chapters(playback.markers);
     if (list.length) this.deps.setChapters(list);
     if (playback.captions.length) this.deps.addCaptions(playback.captions);
@@ -72,6 +102,8 @@ export class SceneSession {
 
   /** The file is closing. */
   unload(): void {
+    if (this.held) return;
+    this.pending = null;
     this.tracker.stop();
     if (!this.scene) return;
     this.scene = null;
@@ -120,11 +152,16 @@ export class SceneSession {
     }
   }
 
-  private send(id: string, request: (client: StashClient) => Promise<unknown>): void {
+  /** Resolves to whether the server took it. */
+  private async send(id: string, request: (client: StashClient) => Promise<unknown>) {
     const client = this.deps.client();
-    if (!client) return;
-    request(client).catch((error) =>
-      this.deps.log(`sync failed scene=${id} code=${errorCode(error)}`),
-    );
+    if (!client) return false;
+    try {
+      await request(client);
+      return true;
+    } catch (error) {
+      this.deps.log(`sync failed scene=${id} code=${errorCode(error)}`);
+      return false;
+    }
   }
 }

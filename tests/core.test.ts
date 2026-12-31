@@ -47,6 +47,13 @@ describe("stream URLs", () => {
     "https://stash.example/scene/7/screenshot",
   ])("ignores %s", (url) => expect(parseStreamUrl(BASE, url)).toBeNull());
 
+  // Same length as the configured address, so only comparing it can tell them apart.
+  it("matches no other host", () => {
+    expect(
+      parseStreamUrl("https://stash.example", "https://stash.examplf/scene/1/stream"),
+    ).toBeNull();
+  });
+
   it("matches nothing before the plugin is connected", () => {
     expect(parseStreamUrl("", "/scene/7/stream")).toBeNull();
   });

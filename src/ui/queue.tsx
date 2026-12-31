@@ -3,9 +3,11 @@ import { play } from "./actions";
 
 export function Queue({
   items,
+  limit,
   onChange,
 }: {
   items: PlayItem[];
+  limit: number;
   onChange(items: PlayItem[]): void;
 }) {
   if (items.length === 0) return null;
@@ -28,8 +30,8 @@ export function Queue({
           ))}
         </ol>
       </details>
-      <button type="button" onClick={() => play(items)}>
-        Play queue
+      <button type="button" class="primary" onClick={() => play(items.slice(0, limit))}>
+        {items.length > limit ? `Play first ${limit}` : "Play queue"}
       </button>
       <button type="button" onClick={() => onChange([])}>
         Clear
