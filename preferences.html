@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+  <body>
+    <div class="pref-section">
+      <label>
+        <input type="checkbox" data-type="bool" data-pref-key="resume" />
+        Resume scenes where Stash left off
+      </label>
+    </div>
+    <div class="pref-section">
+      <label>
+        Longest playlist
+        <input type="number" min="1" max="5000" data-type="int" data-pref-key="queue_limit" />
+      </label>
+      <p class="small secondary pref-help">Longer lists are cut to this many scenes.</p>
+    </div>
+    <p class="small secondary">
+      Connect to your server from Plugin, Stash Browser. The API key is kept in the macOS Keychain.
+    </p>
+  </body>
+</html>

@@ -1,5 +1,7 @@
 import { StashError } from "./errors";
+import type { SavedFilter } from "./saved-filter";
 import type { SceneSummary } from "./scene";
+import type { EntityKind } from "./source";
 import { rebase } from "./urls";
 
 export interface TransportResponse {
@@ -27,6 +29,26 @@ export interface SceneQuery {
   direction?: "ASC" | "DESC";
   sceneFilter?: Record<string, unknown>;
 }
+
+export interface SceneRef {
+  id: string;
+  title: string | null;
+  files: { basename: string; duration: number }[];
+}
+
+export interface Entity {
+  id: string;
+  name: string;
+  scene_count: number;
+  image_path?: string | null;
+}
+
+const ENTITIES: Record<EntityKind, { field: string; type: string; extra: string }> = {
+  performers: { field: "findPerformers", type: "performer", extra: "image_path" },
+  studios: { field: "findStudios", type: "studio", extra: "image_path" },
+  tags: { field: "findTags", type: "tag", extra: "image_path" },
+  groups: { field: "findGroups", type: "group", extra: "image_path: front_image_path" },
+};
 
 export interface Playback {
   streamUrl: string;
@@ -67,10 +89,13 @@ export class StashClient {
     return data.version.version;
   }
 
-  async findScenes(query: SceneQuery): Promise<{ count: number; scenes: SceneSummary[] }> {
-    const data = await this.query<{ findScenes: { count: number; scenes: SceneSummary[] } }>(
+  private async scenes<T>(
+    query: SceneQuery,
+    fields: string,
+  ): Promise<{ count: number; scenes: T[] }> {
+    const data = await this.query<{ findScenes: { count: number; scenes: T[] } }>(
       `query Scenes($filter: FindFilterType, $scene_filter: SceneFilterType) {
-        findScenes(filter: $filter, scene_filter: $scene_filter) { count scenes { ${SUMMARY} } }
+        findScenes(filter: $filter, scene_filter: $scene_filter) { count scenes { ${fields} } }
       }`,
       {
         filter: {
@@ -84,6 +109,41 @@ export class StashClient {
       },
     );
     return data.findScenes;
+  }
+
+  findScenes(query: SceneQuery) {
+    return this.scenes<SceneSummary>(query, SUMMARY);
+  }
+
+  /** Only what a playlist entry needs, so a thousand of them stay small. */
+  findSceneRefs(query: SceneQuery) {
+    return this.scenes<SceneRef>(query, "id title files { basename duration }");
+  }
+
+  async findEntities(
+    kind: EntityKind,
+    q: string,
+    page: number,
+    perPage: number,
+  ): Promise<{ count: number; entities: Entity[] }> {
+    const { field, type, extra } = ENTITIES[kind];
+    const data = await this.query<Record<string, Record<string, unknown>>>(
+      `query Entities($filter: FindFilterType) {
+        ${field}(filter: $filter) { count ${type}s { id name scene_count ${extra} } }
+      }`,
+      { filter: { q, page, per_page: perPage, sort: "scenes_count", direction: "DESC" } },
+    );
+    const result = data[field]!;
+    return { count: result.count as number, entities: result[`${type}s`] as Entity[] };
+  }
+
+  async savedFilters(): Promise<SavedFilter[]> {
+    const data = await this.query<{ findSavedFilters: SavedFilter[] }>(
+      `{ findSavedFilters(mode: SCENES) {
+          id name find_filter { q sort direction } object_filter
+        } }`,
+    );
+    return data.findSavedFilters;
   }
 
   /** What is needed just before a scene opens: a fresh signed URL and where to resume. */

@@ -23,12 +23,18 @@ host.onMessage("player-ready", () => link.heard());
 
 const send = (name: string, data: unknown) => browser.postMessage(name, encodePayload(data));
 
+function queueLimit(): number {
+  const value = Math.floor(Number(iina.preferences.get("queue_limit")));
+  return value >= 1 ? Math.min(value, 5000) : 1000;
+}
+
 function sendConfig(): void {
   const connection = loadConnection();
   const config: UiConfig = {
     url: connection?.url ?? "",
     apiKey: connection?.apiKey ?? "",
     connected: connection !== null,
+    queueLimit: queueLimit(),
   };
   send("config", config);
 }

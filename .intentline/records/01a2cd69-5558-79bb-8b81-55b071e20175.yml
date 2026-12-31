@@ -1,0 +1,30 @@
+schema_version: 1
+id: 01a2cd69-5558-79bb-8b81-55b071e20175
+status: draft
+created_at: '2026-12-31T18:42:42Z'
+updated_at: '2026-12-31T18:42:42Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: sabadia
+  tool: claude-code
+goal: 'M2: play ordered scene sets (play from here, play all, shuffle, queue, performers, studios, tags, groups, saved filters) as titled IINA playlists'
+constraints:
+- A saved filter with an unknown criterion is refused, never run with that criterion dropped
+rejected: []
+assumptions: []
+falsifier: A saved filter plays scenes the Stash web UI would not list for it
+evidence: []
+links:
+- path: src/core/saved-filter.ts
+  start_line: null
+  end_line: null
+- path: src/core/source.ts
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

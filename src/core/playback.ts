@@ -73,6 +73,8 @@ export class PlaybackController {
       player.set("stream-open-filename", playback.streamUrl);
       // Stash holds the resume position, so IINA's saved one must not override it.
       player.set("file-local-options/resume-playback", false);
+      // A scene whose file is gone must not send its signed URL on to yt-dlp.
+      player.set("file-local-options/ytdl", false);
       const resume = this.deps.resumeEnabled() ? playback.resumeTime : 0;
       const start = ref.start ?? resume;
       if (start > 0) player.set("file-local-options/start", String(start));

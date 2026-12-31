@@ -18,6 +18,8 @@
   "allowedDomains": ["*"],
   "preferenceDefaults": {
     "url": "",
-    "resume": true
-  }
+    "resume": true,
+    "queue_limit": 1000
+  },
+  "preferencesPage": "preferences.html"
 }
