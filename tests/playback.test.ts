@@ -88,6 +88,7 @@ describe("on_load", () => {
     expect(await load(`${BASE}/scene/1/stream`)).toEqual([
       ["set", "stream-open-filename", `${BASE}/scene/1/stream?signature=SIG`],
       ["set", "file-local-options/resume-playback", false],
+      ["set", "file-local-options/ytdl", false],
       ["set", "file-local-options/start", "42"],
     ]);
   });

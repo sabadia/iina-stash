@@ -14,6 +14,7 @@ export interface UiConfig {
   url: string;
   apiKey: string;
   connected: boolean;
+  queueLimit: number;
 }
 
 export interface ConnectRequest {
